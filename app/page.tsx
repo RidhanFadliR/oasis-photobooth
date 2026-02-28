@@ -1,18 +1,19 @@
 "use client";
 
 import React, { useState, useRef, useCallback } from 'react';
-import { Camera, Image as ImageIcon, Download, X } from 'lucide-react'; // Tambah import ikon X
+import { Camera, Image as ImageIcon, Download, X } from 'lucide-react'; 
 import { toPng } from 'html-to-image';
 
 export default function OasisBooth() {
   const [images, setImages] = useState<string[]>([]);
   const [isCameraActive, setIsCameraActive] = useState(false);
-  const [isDownloading, setIsDownloading] = useState(false); // State baru biar tombol X ga ikut ke-download
+  const [isDownloading, setIsDownloading] = useState(false); 
   const videoRef = useRef<HTMLVideoElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const [previewImage, setPreviewImage] = useState<string | null>(null);
 
-  // Nyalain Kamera
+  // fitur buat nyalain kamera
   const startCamera = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ 
@@ -30,7 +31,7 @@ export default function OasisBooth() {
     }
   };
 
-  // Jepret Foto
+  // fitur buat take foto
   const takeSnapshot = () => {
     if (images.length >= 3) return;
     
@@ -60,7 +61,7 @@ export default function OasisBooth() {
     }
   }, []);
 
-  // Upload dari Galeri
+  // Upload foto dari Galeri
   const handleUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files) return;
@@ -84,45 +85,46 @@ export default function OasisBooth() {
     e.target.value = '';
   };
 
-  // Fungsi Baru: Hapus Foto Spesifik
+  // Hapus Foto yang salah
   const removeImage = (indexToRemove: number) => {
     setImages(prev => prev.filter((_, index) => index !== indexToRemove));
   };
 
-  // Download Strip Pake html-to-image
+  // Download Strip 
   const downloadStrip = async () => {
-    if (images.length === 0) {
-      alert("Ambil minimal 1 foto dulu, bos!");
-      return;
-    }
+    if (images.length === 0) return alert("Ambil foto dulu!");
     
-    setIsDownloading(true); // Sembunyiin tombol X sebelum dijepret
-
-    // Kasih jeda 150ms biar React sempet ngilangin tombol X dari UI
+    setIsDownloading(true);
+    
     setTimeout(async () => {
       if (stripRef.current) {
         try {
           const dataUrl = await toPng(stripRef.current, {
             quality: 1.0,
-            pixelRatio: 3,
-            style: {
-              backgroundColor: '#ffffff'
-            }
+            pixelRatio: 2, 
           });
           
-          const link = document.createElement('a');
-          link.download = 'Oasis-Photobooth-Strip.png';
-          link.href = dataUrl;
-          link.click();
+          // Cek apakah ini mobile/iOS
+          const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+
+          if (isMobile) {
+            // versi hp
+            setPreviewImage(dataUrl);
+          } else {
+            // versi laptop
+            const link = document.createElement('a');
+            link.download = 'Oasis-Photobooth.png';
+            link.href = dataUrl;
+            link.click();
+          }
         } catch (error) {
-          console.error("Error downloading strip:", error);
-          alert("Gagal download, coba lagi.");
+          alert("Gagal memproses gambar.");
         } finally {
-          setIsDownloading(false); // Munculin lagi tombol X-nya kalau udah beres
+          setIsDownloading(false);
         }
       }
     }, 150);
-  }
+  };
 
   return (
     <div className="min-h-screen bg-[#121212] text-white font-sans flex flex-col items-center pb-20"
@@ -179,7 +181,7 @@ export default function OasisBooth() {
         </div>
       )}
 
-      {/* The Photo Strip */}
+      {/* Foto Strip */}
       <div 
         ref={stripRef}
         className="bg-white w-[300px] p-5 shadow-[0_15px_35px_rgba(0,0,0,0.8)] mb-10"
@@ -215,9 +217,9 @@ export default function OasisBooth() {
           <h2 className="text-3xl font-bold tracking-widest border-2 border-[#5c162e] inline-block px-3 py-1 m-0">
             oasis
           </h2>
-          {/* Teks footer yang udah dibikin simetris tadi */}
+          {/* Teks footer */}
           <p className="text-[10px] font-bold mt-2 tracking-[0.2em] uppercase">
-            PHOTOBOOTH BY | @RIDHANNFDL
+            THE BOOTH BY | @RIDHANNFDL
           </p>
         </div>
       </div>
@@ -228,6 +230,21 @@ export default function OasisBooth() {
       >
         <Download size={24} /> DOWNLOAD YOUR STRIP
       </button>
+
+    {previewImage && (
+        <div className="fixed inset-0 bg-black/90 flex flex-col items-center justify-center z-50 p-6 text-center">
+          <button onClick={() => setPreviewImage(null)} className="absolute top-5 right-5 text-white bg-[#5c162e] p-2 rounded-full">
+            <X size={24} />
+          </button>
+          <p className="mb-4 text-sm font-bold uppercase tracking-widest text-gray-300">
+            TEKAN LAMA GAMBAR DI BAWAH <br/> UNTUK SIMPAN KE FOTO
+          </p>
+          <img src={previewImage} className="max-h-[70vh] shadow-2xl border-4 border-white" />
+          <button onClick={() => setPreviewImage(null)} className="mt-6 border border-white px-6 py-2 uppercase text-xs font-bold">
+            TUTUP
+          </button>
+        </div>
+      )}
 
     </div>
   );
